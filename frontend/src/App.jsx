@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getToken, setToken, removeToken } from './auth'
+import { authFetch, getToken, setToken, removeToken } from './auth'
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!getToken());
@@ -12,12 +12,20 @@ function App() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState(''); // Для успешных сообщений
 
+  const handleLogout = () => {
+    removeToken();
+    setIsLoggedIn(false);
+    setIsRegistering(false);
+    setProducts([]);
+    setUsername('');
+    setPassword('');
+    setEmail('');
+  };
+
   // Загрузка продуктов
   useEffect(() => {
     if (!isLoggedIn) return;
-    fetch('/api/products/', {
-      headers: { 'Authorization': `Bearer ${getToken()}` }
-    })
+    authFetch('/api/products/')
       .then(res => {
         if (res.status === 401) { handleLogout(); throw new Error('Сессия истекла'); }
         return res.json();
@@ -37,7 +45,7 @@ function App() {
       });
       if (!response.ok) throw new Error('Неверный логин или пароль');
       const data = await response.json();
-      setToken(data.access);
+      setToken(data.access, data.refresh);
       setIsLoggedIn(true);
     } catch (err) {
       setError(err.message);
@@ -59,20 +67,12 @@ function App() {
         // Если ошибка валидации (например, логин занят)
         throw new Error(JSON.stringify(data)); 
       }
-      
-      setMessage('Регистрация успешна! Теперь войдите.');
-      setIsRegistering(false); // Переключаем обратно на форму входа
-      setUsername(''); setPassword(''); setEmail('');
+
+      setToken(data.access, data.refresh);
+      setIsLoggedIn(true);
     } catch (err) {
       setError(err.message);
     }
-  };
-
-  const handleLogout = () => {
-    removeToken();
-    setIsLoggedIn(false);
-    setProducts([]);
-    setUsername(''); setPassword('');
   };
 
   // Форма (Вход или Регистрация)
