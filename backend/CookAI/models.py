@@ -1,5 +1,7 @@
+from django.contrib.auth.models import User
+from django.core.validators import MinValueValidator
 from django.db import models
-
+from decimal import Decimal
 
 class Product(models.Model):
     class Category(models.TextChoices):
@@ -28,3 +30,40 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class InventoryItem(models.Model):
+    class UnitChoices(models.TextChoices):
+        GRAMS = 'g', 'Граммы'
+        MILLILITERS = 'ml', 'Миллилитры'
+        PIECES = 'pcs', 'Штуки'
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='inventory', verbose_name="Пользователь")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, verbose_name="Продукт")
+
+    quantity = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
+        verbose_name="Количество"
+    )
+    unit = models.CharField(
+        max_length=10,
+        choices=UnitChoices.choices,
+        default=UnitChoices.GRAMS,
+        verbose_name="Единица измерения"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Продукт в инвентаре"
+        verbose_name_plural = "Инвентарь"
+        # Один продукт у пользователя должен быть только один раз
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'product'], name='unique_user_product')
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} - {self.product.name} ({self.quantity} {self.unit})"

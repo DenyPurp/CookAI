@@ -10,11 +10,12 @@ from CookAI.views import ProductViewSet, RegisterView
 
 # Импорты наших представлений
 from .views import health_check  # или откуда он у тебя импортируется
-
+from CookAI.views import ProductViewSet, RegisterView, InventoryViewSet
 
 # Создаем роутер и регистрируем ViewSet
 router = DefaultRouter()
 router.register(r'products', ProductViewSet, basename='product')
+router.register(r'inventory', InventoryViewSet, basename='inventory')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

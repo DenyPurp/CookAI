@@ -1,9 +1,9 @@
+from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import viewsets, status
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
-from rest_framework_simplejwt.tokens import RefreshToken
-from .models import Product
-from .serializers import ProductSerializer, RegisterSerializer
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from .models import Product, InventoryItem
+from .serializers import ProductSerializer, RegisterSerializer, InventoryItemSerializer
 
 class ProductViewSet(viewsets.ModelViewSet):
     """
@@ -12,7 +12,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     """
     queryset = Product.objects.all().order_by('id')
     serializer_class = ProductSerializer
-
 
 class RegisterView(viewsets.ViewSet):
     permission_classes = [AllowAny]  # Разрешаем доступ без токена
@@ -35,3 +34,45 @@ class RegisterView(viewsets.ViewSet):
             }, status=status.HTTP_201_CREATED)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class InventoryViewSet(viewsets.ModelViewSet):
+    serializer_class = InventoryItemSerializer
+    permission_classes = [IsAuthenticated]  # Только для авторизованных
+
+    def get_queryset(self):
+        # Возвращаем ТОЛЬКО инвентарь текущего пользователя
+        return InventoryItem.objects.filter(user=self.request.user).select_related('product')
+
+    def perform_create(self, serializer):
+        # При создании автоматически подставляем текущего пользователя
+        # и используем update_or_create, чтобы не было дублей
+        product = serializer.validated_data.get('product')
+        quantity = serializer.validated_data.get('quantity')
+        unit = serializer.validated_data.get('unit')
+
+        item, created = InventoryItem.objects.update_or_create(
+            user=self.request.user,
+            product=product,
+            defaults={'quantity': quantity, 'unit': unit}
+        )
+
+        pass
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        product = serializer.validated_data.get('product')
+        quantity = serializer.validated_data.get('quantity')
+        unit = serializer.validated_data.get('unit')
+
+        # Обновляем, если уже есть, или создаем нового
+        item, created = InventoryItem.objects.update_or_create(
+            user=request.user,
+            product=product,
+            defaults={'quantity': quantity, 'unit': unit}
+        )
+
+        # Возвращаем сериализованные данные
+        response_serializer = self.get_serializer(item)
+        return Response(response_serializer.data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
