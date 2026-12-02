@@ -1,0 +1,22 @@
+{
+  "action": "synchronize",
+  "repository": {
+    "id": 1,
+    "full_name": "DenyPurp/CookAI",
+    "html_url": "https://github.com/DenyPurp/CookAI",
+    "name": "CookAI",
+    "owner": { "login": "DenyPurp" }
+  },
+  "sender": { "login": "DenyPurp", "id": 176144350, "type": "User" },
+  "pull_request": {
+    "number": 7,
+    "html_url": "https://github.com/DenyPurp/CookAI/pull/7",
+    "title": "Inventory model",
+    "draft": false,
+    "head": {
+      "ref": "inventory",
+      "sha": "abc1234abc1234abc1234abc1234abc1234abc12"
+    },
+    "base": { "ref": "main", "sha": "1111111111111111111111111111111111111111" }
+  }
+}

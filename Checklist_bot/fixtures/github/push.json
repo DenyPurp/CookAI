@@ -1,0 +1,23 @@
+{
+  "ref": "refs/heads/main",
+  "before": "1111111111111111111111111111111111111111",
+  "after": "abc1234abc1234abc1234abc1234abc1234abc12",
+  "deleted": false,
+  "repository": {
+    "id": 1,
+    "full_name": "DenyPurp/CookAI",
+    "html_url": "https://github.com/DenyPurp/CookAI",
+    "name": "CookAI",
+    "owner": { "login": "DenyPurp" }
+  },
+  "sender": { "login": "DenyPurp", "id": 176144350, "type": "User" },
+  "commits": [
+    {
+      "id": "abc1234abc1234abc1234abc1234abc1234abc12",
+      "message": "add inventory model\n",
+      "added": ["backend/inventory/models.py"],
+      "modified": [],
+      "removed": []
+    }
+  ]
+}
