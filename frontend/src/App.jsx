@@ -1,51 +1,26 @@
 import { useState, useEffect } from 'react'
-
-import { authFetch, getToken, setToken, removeToken } from './auth'
 import { getToken, setToken, removeToken } from './auth'
 import Inventory from './Inventory'
+import ProductsCatalog from './ProductsCatalog' // <-- Импорт нового компонента
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!getToken());
   const [isRegistering, setIsRegistering] = useState(false);
-  const [currentTab, setCurrentTab] = useState('products'); // 'products' или 'inventory'
+  const [currentTab, setCurrentTab] = useState('products');
   
-  // Состояния для форм
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [email, setEmail] = useState('');
   
-  // Состояния для данных
-  const [products, setProducts] = useState([]);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  const handleLogout = () => {
-    removeToken();
-    setIsLoggedIn(false);
-    setIsRegistering(false);
-    setProducts([]);
-    setUsername('');
-    setPassword('');
-    setEmail('');
-  };
-
-  // Загрузка продуктов
+  // Загрузка продуктов (нужна только для вкладки Инвентарь, 
+  // так как справочник теперь грузит данные сам)
   useEffect(() => {
     if (!isLoggedIn) return;
-    authFetch('/api/products/')
-  // Загрузка продуктов при входе
-  useEffect(() => {
-    if (!isLoggedIn) return;
-    
-    fetch('/api/products/', {
-      headers: { 'Authorization': `Bearer ${getToken()}` }
-    })
-      .then(res => {
-        if (res.status === 401) { handleLogout(); throw new Error('Сессия истекла'); }
-        return res.json();
-      })
-      .then(data => setProducts(data))
-      .catch(err => setError(err.message));
+    // Здесь можно оставить пустую логику, если Inventory сам грузит данные,
+    // либо оставить проверку токена.
   }, [isLoggedIn]);
 
   const handleLogin = async (e) => {
@@ -59,7 +34,7 @@ function App() {
       });
       if (!response.ok) throw new Error('Неверный логин или пароль');
       const data = await response.json();
-      setToken(data.access, data.refresh);
+      setToken(data.access);
       setIsLoggedIn(true);
     } catch (err) {
       setError(err.message);
@@ -77,13 +52,6 @@ function App() {
       });
       
       const data = await response.json();
-      if (!response.ok) {
-        // Если ошибка валидации (например, логин занят)
-        throw new Error(JSON.stringify(data)); 
-      }
-
-      setToken(data.access, data.refresh);
-      setIsLoggedIn(true);
       if (!response.ok) throw new Error(JSON.stringify(data));
       
       setMessage('Регистрация успешна! Теперь войдите.');
@@ -94,14 +62,11 @@ function App() {
     }
   };
 
-  // Форма (Вход или Регистрация)
-
   const handleLogout = () => {
     removeToken();
     setIsLoggedIn(false);
-    setProducts([]);
     setUsername(''); setPassword('');
-    setCurrentTab('products'); // Сбрасываем вкладку при выходе
+    setCurrentTab('products');
   };
 
   // --- ЭКРАН АВТОРИЗАЦИИ ---
@@ -152,24 +117,20 @@ function App() {
         <button 
           onClick={() => setCurrentTab('products')} 
           style={{ 
-            padding: '10px 20px', 
-            cursor: 'pointer',
+            padding: '10px 20px', cursor: 'pointer',
             backgroundColor: currentTab === 'products' ? '#007bff' : '#f0f0f0',
             color: currentTab === 'products' ? 'white' : 'black',
-            border: 'none',
-            borderRadius: '4px'
+            border: 'none', borderRadius: '4px'
           }}>
           Справочник продуктов
         </button>
         <button 
           onClick={() => setCurrentTab('inventory')} 
           style={{ 
-            padding: '10px 20px', 
-            cursor: 'pointer',
+            padding: '10px 20px', cursor: 'pointer',
             backgroundColor: currentTab === 'inventory' ? '#007bff' : '#f0f0f0',
             color: currentTab === 'inventory' ? 'white' : 'black',
-            border: 'none',
-            borderRadius: '4px'
+            border: 'none', borderRadius: '4px'
           }}>
           Мой инвентарь
         </button>
@@ -177,45 +138,11 @@ function App() {
 
       {/* Контент вкладки */}
       <div style={{ marginTop: '20px' }}>
-        
-        {/* Вкладка 1: Продукты */}
-        {currentTab === 'products' && (
-          <div>
-            <h2>Справочник продуктов</h2>
-            {error && <p style={{ color: 'red' }}>{error}</p>}
-            <table border="1" cellPadding="8" cellSpacing="0" style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead style={{ backgroundColor: '#f0f0f0' }}>
-                <tr>
-                  <th>ID</th>
-                  <th>Название</th>
-                  <th>Категория</th>
-                  <th>Ккал</th>
-                  <th>Белки</th>
-                  <th>Жиры</th>
-                  <th>Углеводы</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map(product => (
-                  <tr key={product.id}>
-                    <td>{product.id}</td>
-                    <td>{product.name}</td>
-                    <td>{product.category_display}</td>
-                    <td>{product.calories}</td>
-                    <td>{product.protein}</td>
-                    <td>{product.fat}</td>
-                    <td>{product.carbs}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {/* Вкладка 1: Справочник */}
+        {currentTab === 'products' && <ProductsCatalog />}
 
         {/* Вкладка 2: Инвентарь */}
-        {currentTab === 'inventory' && (
-          <Inventory />
-        )}
+        {currentTab === 'inventory' && <Inventory />}
       </div>
     </div>
   )

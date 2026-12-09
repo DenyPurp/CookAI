@@ -2,21 +2,41 @@ from rest_framework import serializers
 from .models import Product, InventoryItem, User
 
 class ProductSerializer(serializers.ModelSerializer):
-    # Поле для красивого отображения названия категории (Овощи вместо vegetables)
+
     category_display = serializers.CharField(source='get_category_display', read_only=True)
+
+    # Новые поля для чтения
+    allergens_display = serializers.SerializerMethodField()
+    is_gluten_free = serializers.SerializerMethodField()
+    is_lactose_free = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         fields = [
-            'id',
-            'name',
-            'calories',
-            'protein',
-            'fat',
-            'carbs',
-            'category',
-            'category_display' # Добавляем в вывод
+            'id', 'name', 'calories', 'protein', 'fat', 'carbs',
+            'category', 'category_display',
+            'allergens', 'allergens_display',
+            'is_vegetarian', 'is_vegan',
+            'is_gluten_free', 'is_lactose_free'
         ]
+
+    def get_allergens_display(self, obj):
+        # Переводим коды ['milk', 'gluten'] в подписи ['Молоко', 'Глютен']
+        return [dict(Product.Allergen.choices).get(code, code) for code in obj.allergens]
+
+    def get_is_gluten_free(self, obj):
+        return 'gluten' not in obj.allergens
+
+    def get_is_lactose_free(self, obj):
+        return 'milk' not in obj.allergens
+
+    def validate_allergens(self, value):
+        allowed_codes = dict(Product.Allergen.choices).keys()
+        for code in value:
+            if code not in allowed_codes:
+                raise serializers.ValidationError(f"Неизвестный аллерген: {code}")
+        return value
+
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
 
@@ -32,6 +52,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             password=validated_data['password']
         )
         return user
+
 class InventoryItemSerializer(serializers.ModelSerializer):
     # Добавляем поля из связанного продукта, чтобы фронтенду не делать лишние запросы
     product_name = serializers.ReadOnlyField(source='product.name')

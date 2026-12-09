@@ -3,8 +3,8 @@ from .models import Product
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category', 'calories', 'protein', 'fat', 'carbs')
-    list_filter = ('category',)
+    list_display = ('name', 'category', 'calories', 'protein', 'fat', 'carbs', 'is_vegetarian', 'is_vegan')
+    list_filter = ('category', 'is_vegetarian', 'is_vegan')
     search_fields = ('name',)
 
 from .models import Product, InventoryItem

@@ -13,6 +13,27 @@ class ProductViewSet(viewsets.ModelViewSet):
     queryset = Product.objects.all().order_by('id')
     serializer_class = ProductSerializer
 
+    def get_queryset(self):
+        queryset = Product.objects.all().order_by('name')
+
+        # Поиск по названию
+        search_query = self.request.query_params.get('search', None)
+        if search_query:
+            queryset = queryset.filter(name__icontains=search_query.strip())
+
+        # Фильтр по категории
+        category_query = self.request.query_params.get('category', None)
+        if category_query:
+            # Проверяем, что категория существует
+            valid_categories = [choice[0] for choice in Product.Category.choices]
+            if category_query not in valid_categories:
+                # Если категория неверная, возвращаем 400 (можно бросить исключение)
+                from rest_framework.exceptions import ValidationError
+                raise ValidationError({"category": "Неизвестная категория"})
+            queryset = queryset.filter(category=category_query)
+
+        return queryset
+
 class RegisterView(viewsets.ViewSet):
     permission_classes = [AllowAny]  # Разрешаем доступ без токена
 

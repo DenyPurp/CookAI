@@ -16,20 +16,48 @@ class Product(models.Model):
         OILS = "масла", "Масла"
         LEGUMES = "бобовые", "Бобовые"
         BREAD = "хлеб", "Хлеб"
+        GREENS = 'зелень', 'Зелень'
+        MUSHROOMS = 'грибы', 'Грибы'
+        NUTS = 'орехи', 'Орехи'
+        GROCERY = 'бакалея', 'Бакалея'
 
-    name = models.CharField(max_length=200)
-    calories = models.FloatField(help_text="ккал на 100 г")
-    protein = models.FloatField(help_text="белки, г на 100 г")
-    fat = models.FloatField(help_text="жиры, г на 100 г")
-    carbs = models.FloatField(help_text="углеводы, г на 100 г")
-    category = models.CharField(max_length=100, choices=Category.choices)
+    class Allergen(models.TextChoices):
+        GLUTEN = 'gluten', 'Глютен'
+        MILK = 'milk', 'Молоко'
+        EGGS = 'eggs', 'Яйца'
+        FISH = 'fish', 'Рыба'
+        CRUSTACEANS = 'crustaceans', 'Ракообразные'
+        NUTS = 'nuts', 'Орехи'
+        PEANUTS = 'peanuts', 'Арахис'
+        SOY = 'soy', 'Соя'
+        SESAME = 'sesame', 'Кунжут'
 
-    class Meta:
-        db_table = "Products"
-        ordering = ["name"]
+    name = models.CharField(max_length=100, unique=True, verbose_name="Название продукта")
+
+    calories = models.DecimalField(max_digits=6, decimal_places=2, validators=[MinValueValidator(0)],
+                                   verbose_name="Калории (на 100г)")
+    protein = models.DecimalField(max_digits=5, decimal_places=2, validators=[MinValueValidator(0)],
+                                  verbose_name="Белки (на 100г)")
+    fat = models.DecimalField(max_digits=5, decimal_places=2, validators=[MinValueValidator(0)],
+                              verbose_name="Жиры (на 100г)")
+    carbs = models.DecimalField(max_digits=5, decimal_places=2, validators=[MinValueValidator(0)],
+                                verbose_name="Углеводы (на 100г)")
+
+    category = models.CharField(max_length=50, choices=Category.choices, default=Category.GROCERY,
+                                verbose_name="Категория")
+
+    # Новые поля
+    allergens = models.JSONField(default=list, blank=True, verbose_name="Аллергены (коды)")
+    is_vegetarian = models.BooleanField(default=False, verbose_name="Вегетарианское")
+    is_vegan = models.BooleanField(default=False, verbose_name="Веганское")
 
     def __str__(self):
         return self.name
+
+    class Meta:
+        verbose_name = "Продукт"
+        verbose_name_plural = "Продукты"
+        ordering = ['name']  # Сортировка по имени по умолчанию
 
 
 class InventoryItem(models.Model):
