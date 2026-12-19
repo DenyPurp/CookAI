@@ -90,6 +90,7 @@ def render_recipe_txt(recipe):
 # --- PDF --------------------------------------------------------------------
 
 _FONT_CANDIDATES = [
+    Path(__file__).resolve().parent / 'fonts' / 'DejaVuSans.ttf',
     Path(settings.BASE_DIR) / 'CookAI' / 'fonts' / 'DejaVuSans.ttf',
     Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
     Path('/usr/share/fonts/dejavu/DejaVuSans.ttf'),

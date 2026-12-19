@@ -40,6 +40,61 @@ class ProductSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(f"Неизвестный аллерген: {code}")
         return value
 
+    def validate(self, attrs):
+        instance = getattr(self, 'instance', None)
+
+        def current(field, default=None):
+            if field in attrs:
+                return attrs[field]
+            if instance is not None:
+                return getattr(instance, field)
+            return default
+
+        allergens = current('allergens', []) or []
+        is_vegan = bool(current('is_vegan', False))
+        is_vegetarian = bool(current('is_vegetarian', False))
+        category = current('category', Product.Category.GROCERY)
+        allergen_set = set(allergens)
+
+        if is_vegan and not is_vegetarian:
+            raise serializers.ValidationError(
+                "Веганский продукт должен быть вегетарианским."
+            )
+
+        vegan_forbidden = {'milk', 'eggs', 'fish', 'crustaceans'}
+        if is_vegan and allergen_set & vegan_forbidden:
+            raise serializers.ValidationError(
+                "Веганский продукт не может содержать аллергены "
+                "молока, яиц, рыбы или ракообразных."
+            )
+
+        meat_categories = {
+            Product.Category.MEAT,
+            Product.Category.POULTRY,
+            Product.Category.FISH,
+        }
+        if category in meat_categories:
+            if is_vegetarian or is_vegan:
+                raise serializers.ValidationError(
+                    "Для мяса, птицы и рыбы диетические флаги должны быть выключены."
+                )
+            return attrs
+
+        if category == Product.Category.DAIRY or 'milk' in allergen_set:
+            if is_vegan or not is_vegetarian:
+                raise serializers.ValidationError(
+                    "Молочный продукт или продукт с аллергеном milk "
+                    "должен быть вегетарианским и не веганским."
+                )
+
+        if category == Product.Category.EGGS or 'eggs' in allergen_set:
+            if is_vegan or not is_vegetarian:
+                raise serializers.ValidationError(
+                    "Продукт из яиц должен быть вегетарианским и не веганским."
+                )
+
+        return attrs
+
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
 
@@ -80,10 +135,10 @@ class InventoryItemSerializer(serializers.ModelSerializer):
         return value
 
 class KBJUGoalSerializer(serializers.Serializer):
-    calories = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
-    protein = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
-    fat = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
-    carbs = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
+    calories = serializers.FloatField(min_value=0, required=False)
+    protein = serializers.FloatField(min_value=0, required=False)
+    fat = serializers.FloatField(min_value=0, required=False)
+    carbs = serializers.FloatField(min_value=0, required=False)
 
 
 class RecipeGenerateFilterSerializer(serializers.Serializer):

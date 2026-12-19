@@ -76,12 +76,15 @@ export default function ProductsCatalog() {
       </div>
 
       {/* Таблица */}
-      {filteredProducts.length === 0 ? (
-        <p>Ничего не найдено по вашему запросу.</p>
+      {products.length === 0 ? (
+        <p>Справочник пуст</p>
+      ) : filteredProducts.length === 0 ? (
+        <p>Ничего не найдено</p>
       ) : (
         <table border="1" cellPadding="8" cellSpacing="0" style={{ borderCollapse: 'collapse', width: '100%', fontSize: '14px' }}>
           <thead style={{ backgroundColor: '#f0f0f0' }}>
             <tr>
+              <th>ID</th>
               <th>Название</th>
               <th>Категория</th>
               <th>Ккал</th>
@@ -95,6 +98,7 @@ export default function ProductsCatalog() {
           <tbody>
             {filteredProducts.map(product => (
               <tr key={product.id}>
+                <td>{product.id}</td>
                 <td>{product.name}</td>
                 <td>{product.category_display}</td>
                 <td>{product.calories}</td>

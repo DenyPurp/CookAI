@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import viewsets, status
 from rest_framework.response import Response
@@ -22,6 +24,17 @@ from .serializers import (
     RecipePatchSerializer,
 )
 from .recipe_export import render_recipe_txt, render_recipe_pdf
+
+
+def _json_safe(value):
+    """JSONField не принимает Decimal: кладём обычные JSON-числа."""
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return value
 
 class ProductViewSet(viewsets.ModelViewSet):
     """
@@ -157,7 +170,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
         # 1. Валидируем фильтры.
         filter_serializer = RecipeGenerateFilterSerializer(data=request.data)
         filter_serializer.is_valid(raise_exception=True)
-        filters = dict(filter_serializer.validated_data)
+        filters = _json_safe(dict(filter_serializer.validated_data))
 
         # 2. Проверяем флаг генератора.
         generator = getattr(settings, 'RECIPE_GENERATOR', 'stub')

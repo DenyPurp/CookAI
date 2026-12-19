@@ -92,6 +92,8 @@ const UNIT_LABELS = { g: 'г', ml: 'мл', pcs: 'шт' };
 
 export default function RecipeGenerate({ onLogout }) {
   const [inventory, setInventory] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [catalogSearch, setCatalogSearch] = useState('');
   const [loadingInventory, setLoadingInventory] = useState(true);
 
   // Поля формы
@@ -122,6 +124,11 @@ export default function RecipeGenerate({ onLogout }) {
         if (res.status === 401) { onLogout?.(); return; }
         const data = await res.json();
         setInventory(Array.isArray(data) ? data : []);
+
+        const catalogRes = await authFetch('/api/products/');
+        if (catalogRes.status === 401) { onLogout?.(); return; }
+        const catalogData = await catalogRes.json();
+        setCatalog(Array.isArray(catalogData) ? catalogData : []);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -295,7 +302,10 @@ export default function RecipeGenerate({ onLogout }) {
         </fieldset>
 
         <fieldset>
-          <legend>Исключить продукты из инвентаря</legend>
+          <legend>Исключить продукты</legend>
+          <p style={{ fontSize: '13px', color: '#666', marginTop: 0 }}>
+            Можно исключить продукты из инвентаря и из справочника.
+          </p>
           {inventoryEmpty ? (
             <p style={{ fontSize: '13px', color: '#666' }}>Инвентарь пуст.</p>
           ) : (
@@ -310,6 +320,51 @@ export default function RecipeGenerate({ onLogout }) {
               </label>
             ))
           )}
+
+          <label style={{ display: 'block', marginTop: '10px' }}>
+            Поиск по справочнику:{' '}
+            <input
+              type="text"
+              value={catalogSearch}
+              onChange={(e) => setCatalogSearch(e.target.value)}
+              placeholder="Название продукта"
+              style={{ width: '220px' }}
+            />
+          </label>
+          {catalogSearch.trim() && (
+            <div style={{ maxHeight: '160px', overflowY: 'auto', marginTop: '6px' }}>
+              {catalog
+                .filter((product) =>
+                  product.name.toLowerCase().includes(catalogSearch.trim().toLowerCase())
+                )
+                .filter((product) => !inventory.some((item) => item.product === product.id))
+                .map((product) => (
+                  <label key={product.id} style={{ display: 'block' }}>
+                    <input
+                      type="checkbox"
+                      checked={excludeIds.includes(product.id)}
+                      onChange={() => toggleInArray(excludeIds, setExcludeIds, product.id)}
+                    />{' '}
+                    {product.name}
+                  </label>
+                ))}
+            </div>
+          )}
+          {excludeIds
+            .filter((id) => !inventory.some((item) => item.product === id))
+            .map((id) => {
+              const product = catalog.find((p) => p.id === id);
+              return (
+                <label key={`catalog-${id}`} style={{ display: 'block' }}>
+                  <input
+                    type="checkbox"
+                    checked
+                    onChange={() => toggleInArray(excludeIds, setExcludeIds, id)}
+                  />{' '}
+                  {product ? product.name : `Продукт #${id}`} (из справочника)
+                </label>
+              );
+            })}
         </fieldset>
 
         <fieldset>

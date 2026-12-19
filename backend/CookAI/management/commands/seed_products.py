@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from CookAI.models import Product
+from CookAI.models import InventoryItem, Product
 
 class Command(BaseCommand):
     help = 'Заполняет базу данных 120+ продуктами с КБЖУ, аллергенами и диетами'
@@ -78,7 +78,7 @@ class Command(BaseCommand):
             {"name": "Скумбрия", "calories": 205, "protein": 19.0, "fat": 14.0, "carbs": 0.0, "category": "рыба", "allergens": ["fish"], "is_vegetarian": False, "is_vegan": False},
             {"name": "Горбуша", "calories": 142, "protein": 21.0, "fat": 6.0, "carbs": 0.0, "category": "рыба", "allergens": ["fish"], "is_vegetarian": False, "is_vegan": False},
 
-            # --- МОЛОЧНЫЙ (10) ---
+            # --- МОЛОЧНЫЙ (9) ---
             {"name": "Молоко 2.5%", "calories": 52, "protein": 2.8, "fat": 2.5, "carbs": 4.7, "category": "молочный", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
             {"name": "Кефир", "calories": 40, "protein": 3.0, "fat": 1.0, "carbs": 4.0, "category": "молочный", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
             {"name": "Творог 5%", "calories": 121, "protein": 17.0, "fat": 5.0, "carbs": 3.0, "category": "молочный", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
@@ -86,7 +86,7 @@ class Command(BaseCommand):
             {"name": "Йогурт натуральный", "calories": 60, "protein": 4.0, "fat": 3.0, "carbs": 4.5, "category": "молочный", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
             {"name": "Сметана 20%", "calories": 206, "protein": 2.8, "fat": 20.0, "carbs": 3.2, "category": "молочный", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
             {"name": "Ряженка", "calories": 54, "protein": 2.8, "fat": 2.5, "carbs": 4.2, "category": "молочный", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
-            {"name": "Молоко овсяное", "calories": 45, "protein": 1.0, "fat": 1.5, "carbs": 6.7, "category": "молочный", "allergens": ["gluten"], "is_vegetarian": True, "is_vegan": True},
+            {"name": "Сливки 10%", "calories": 118, "protein": 2.8, "fat": 10.0, "carbs": 4.0, "category": "молочный", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
             {"name": "Сыр моцарелла", "calories": 280, "protein": 18.0, "fat": 22.0, "carbs": 2.0, "category": "молочный", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
             {"name": "Масло сливочное", "calories": 717, "protein": 0.8, "fat": 81.0, "carbs": 0.1, "category": "масла", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
 
@@ -99,7 +99,6 @@ class Command(BaseCommand):
             {"name": "Оливковое масло", "calories": 884, "protein": 0.0, "fat": 100.0, "carbs": 0.0, "category": "масла", "allergens": [], "is_vegetarian": True, "is_vegan": True},
             {"name": "Подсолнечное масло", "calories": 884, "protein": 0.0, "fat": 100.0, "carbs": 0.0, "category": "масла", "allergens": [], "is_vegetarian": True, "is_vegan": True},
             {"name": "Кокосовое масло", "calories": 892, "protein": 0.0, "fat": 99.0, "carbs": 0.0, "category": "масла", "allergens": [], "is_vegetarian": True, "is_vegan": True},
-            {"name": "Сливочное масло", "calories": 717, "protein": 0.8, "fat": 81.0, "carbs": 0.1, "category": "масла", "allergens": ["milk"], "is_vegetarian": True, "is_vegan": False},
 
             # --- БОБОВЫЕ (8) ---
             {"name": "Нут", "calories": 364, "protein": 19.0, "fat": 6.0, "carbs": 61.0, "category": "бобовые", "allergens": [], "is_vegetarian": True, "is_vegan": True},
@@ -143,7 +142,7 @@ class Command(BaseCommand):
             {"name": "Семечки подсолнечника", "calories": 584, "protein": 21.0, "fat": 51.0, "carbs": 20.0, "category": "орехи", "allergens": [], "is_vegetarian": True, "is_vegan": True},
             {"name": "Кунжут", "calories": 573, "protein": 17.0, "fat": 50.0, "carbs": 23.0, "category": "орехи", "allergens": ["sesame"], "is_vegetarian": True, "is_vegan": True},
 
-            # --- БАКАЛЕЯ (11) ---
+            # --- БАКАЛЕЯ (12) ---
             {"name": "Мука пшеничная", "calories": 364, "protein": 10.3, "fat": 1.0, "carbs": 76.0, "category": "бакалея", "allergens": ["gluten"], "is_vegetarian": True, "is_vegan": True},
             {"name": "Сахар", "calories": 387, "protein": 0.0, "fat": 0.0, "carbs": 100.0, "category": "бакалея", "allergens": [], "is_vegetarian": True, "is_vegan": True},
             {"name": "Соль", "calories": 0, "protein": 0.0, "fat": 0.0, "carbs": 0.0, "category": "бакалея", "allergens": [], "is_vegetarian": True, "is_vegan": True},
@@ -155,6 +154,7 @@ class Command(BaseCommand):
             {"name": "Какао-порошок", "calories": 228, "protein": 19.6, "fat": 13.7, "carbs": 57.9, "category": "бакалея", "allergens": [], "is_vegetarian": True, "is_vegan": True},
             {"name": "Крахмал кукурузный", "calories": 381, "protein": 0.3, "fat": 0.1, "carbs": 91.0, "category": "бакалея", "allergens": [], "is_vegetarian": True, "is_vegan": True},
             {"name": "Разрыхлитель", "calories": 53, "protein": 0.0, "fat": 0.0, "carbs": 21.0, "category": "бакалея", "allergens": [], "is_vegetarian": True, "is_vegan": True},
+            {"name": "Молоко овсяное", "calories": 45, "protein": 1.0, "fat": 1.5, "carbs": 6.7, "category": "бакалея", "allergens": ["gluten"], "is_vegetarian": True, "is_vegan": True},
         ]
 
         self.stdout.write("Начинаем заполнение базы...")
@@ -181,6 +181,33 @@ class Command(BaseCommand):
             else:
                 updated_count += 1
 
+        self._merge_duplicate_butter()
+
         self.stdout.write(self.style.SUCCESS(
             f"Готово! Создано: {created_count}, Обновлено: {updated_count}. Всего в списке: {len(products_data)}"
         ))
+
+    def _merge_duplicate_butter(self):
+        """Оставить одно имя сливочного масла; инвентарь с дубля перенести."""
+        canonical_name = "Масло сливочное"
+        duplicate_name = "Сливочное масло"
+        duplicate = Product.objects.filter(name=duplicate_name).first()
+        if duplicate is None:
+            return
+
+        canonical = Product.objects.filter(name=canonical_name).first()
+        if canonical is None:
+            duplicate.name = canonical_name
+            duplicate.save(update_fields=['name'])
+            return
+
+        for item in InventoryItem.objects.filter(product=duplicate):
+            existing = InventoryItem.objects.filter(
+                user=item.user, product=canonical,
+            ).first()
+            if existing:
+                item.delete()
+            else:
+                item.product = canonical
+                item.save(update_fields=['product'])
+        duplicate.delete()
