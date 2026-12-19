@@ -3,6 +3,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from decimal import Decimal
 
+#Класс продукта
 class Product(models.Model):
     class Category(models.TextChoices):
         VEGETABLES = "овощи", "Овощи"
@@ -59,7 +60,7 @@ class Product(models.Model):
         verbose_name_plural = "Продукты"
         ordering = ['name']  # Сортировка по имени по умолчанию
 
-
+#Класс Инвентаря
 class InventoryItem(models.Model):
     class UnitChoices(models.TextChoices):
         GRAMS = 'g', 'Граммы'
@@ -95,3 +96,51 @@ class InventoryItem(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.product.name} ({self.quantity} {self.unit})"
+
+#Класс Рецепта
+class Recipe(models.Model):
+    class Source(models.TextChoices):
+        STUB = 'stub', 'Заглушка'
+        MODEL = 'model', 'Модель'
+
+    class Reaction(models.TextChoices):
+        LIKE = 'like', 'Нравится'
+        DISLIKE = 'dislike', 'Не нравится'
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='recipes',
+        verbose_name="Пользователь",
+    )
+    title = models.CharField(max_length=200, verbose_name="Название")
+    payload = models.JSONField(verbose_name="Рецепт (JSON)")
+    filters = models.JSONField(default=dict, verbose_name="Фильтры запроса")
+    inventory_snapshot = models.JSONField(default=list, verbose_name="Снимок инвентаря")
+    source = models.CharField(
+        max_length=16,
+        choices=Source.choices,
+        default=Source.STUB,
+        verbose_name="Источник",
+    )
+    is_favorite = models.BooleanField(default=False, verbose_name="В избранном")
+    reaction = models.CharField(
+        max_length=16,
+        choices=Reaction.choices,
+        blank=True,
+        default='',
+        verbose_name="Оценка",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
+
+    class Meta:
+        verbose_name = "Рецепт"
+        verbose_name_plural = "Рецепты"
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', '-created_at']),
+            models.Index(fields=['user', 'is_favorite']),
+        ]
+
+    def __str__(self):
+        return f"{self.title} ({self.user.username})"

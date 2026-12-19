@@ -4,6 +4,24 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from .models import Product, InventoryItem
 from .serializers import ProductSerializer, RegisterSerializer, InventoryItemSerializer
+from django.conf import settings
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from .models import Product, InventoryItem, Recipe
+from .serializers import (
+    ProductSerializer, RegisterSerializer, InventoryItemSerializer,
+    RecipeGenerateFilterSerializer, RecipeCardSerializer,
+)
+from .recipe_stub import generate_recipe, RecipeGenerationError
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from rest_framework.views import APIView
+from .serializers import (
+    ProductSerializer, RegisterSerializer, InventoryItemSerializer,
+    RecipeGenerateFilterSerializer, RecipeCardSerializer,
+    RecipePatchSerializer,
+)
+from .recipe_export import render_recipe_txt, render_recipe_pdf
 
 class ProductViewSet(viewsets.ModelViewSet):
     """
@@ -97,3 +115,143 @@ class InventoryViewSet(viewsets.ModelViewSet):
         # Возвращаем сериализованные данные
         response_serializer = self.get_serializer(item)
         return Response(response_serializer.data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+class RecipeViewSet(viewsets.ModelViewSet):
+    serializer_class = RecipeCardSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        qs = Recipe.objects.filter(user=self.request.user).order_by('-created_at')
+
+        favorite = self.request.query_params.get('favorite')
+        if favorite not in (None, ''):
+            if favorite in ('1', 'true', 'True'):
+                qs = qs.filter(is_favorite=True)
+            else:
+                raise ValidationError(
+                    {"favorite": "Параметр favorite принимает только 1/true."}
+                )
+        return qs
+
+    def partial_update(self, request, *args, **kwargs):
+        recipe = self.get_object()  # чужой id → 404
+
+        forbidden = {'payload', 'title', 'filters', 'source', 'user', 'created_at'}
+        if forbidden & set(request.data.keys()):
+            return Response(
+                {'detail': 'Можно изменить только избранное и оценку.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = RecipePatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        for field, value in serializer.validated_data.items():
+            setattr(recipe, field, value)
+        recipe.save(update_fields=list(serializer.validated_data.keys()))
+
+        return Response(RecipeCardSerializer(recipe).data)
+
+    @action(detail=False, methods=['post'], url_path='generate')
+    def generate(self, request):
+        # 1. Валидируем фильтры.
+        filter_serializer = RecipeGenerateFilterSerializer(data=request.data)
+        filter_serializer.is_valid(raise_exception=True)
+        filters = dict(filter_serializer.validated_data)
+
+        # 2. Проверяем флаг генератора.
+        generator = getattr(settings, 'RECIPE_GENERATOR', 'stub')
+        if generator == 'model':
+            return Response(
+                {'detail': 'Модель ещё не подключена'},
+                status=status.HTTP_501_NOT_IMPLEMENTED,
+            )
+        if generator != 'stub':
+            return Response(
+                {'detail': f'Неизвестный генератор: {generator}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        # 3. Читаем инвентарь текущего пользователя и преобразуем в список dict.
+        inventory_items = []
+        for item in (
+            InventoryItem.objects.filter(user=request.user)
+            .select_related('product')
+            .order_by('id')
+        ):
+            product = item.product
+            inventory_items.append({
+                'product_id': product.id,
+                'name': product.name,
+                'category': product.category,
+                'calories': product.calories,
+                'protein': product.protein,
+                'fat': product.fat,
+                'carbs': product.carbs,
+                'allergens': list(product.allergens or []),
+                'is_vegetarian': product.is_vegetarian,
+                'is_vegan': product.is_vegan,
+                'quantity': item.quantity,
+                'unit': item.unit,
+            })
+
+        # 4. Собираем рецепт заглушкой.
+        try:
+            payload = generate_recipe(inventory_items, filters)
+        except RecipeGenerationError as exc:
+            return Response(
+                {'detail': exc.message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # 5. Сохраняем строку истории до ответа клиенту.
+        recipe = Recipe.objects.create(
+            user=request.user,
+            title=payload['title'],
+            payload=payload,
+            filters=filters,
+            inventory_snapshot=[
+                {
+                    'product_id': it['product_id'],
+                    'name': it['name'],
+                    'quantity': str(it['quantity']),
+                    'unit': it['unit'],
+                }
+                for it in inventory_items
+            ],
+            source=Recipe.Source.STUB,
+        )
+
+        serializer = RecipeCardSerializer(recipe)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+class RecipeExportTxtView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        recipe = get_object_or_404(Recipe, pk=pk, user=request.user)
+        text = render_recipe_txt(recipe)
+        response = HttpResponse(text, content_type='text/plain; charset=utf-8')
+        response['Content-Disposition'] = (
+            f'attachment; filename="recipe-{recipe.id}.txt"'
+        )
+        return response
+
+
+class RecipeExportPdfView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        recipe = get_object_or_404(Recipe, pk=pk, user=request.user)
+        try:
+            pdf_bytes = render_recipe_pdf(recipe)
+        except FileNotFoundError as exc:
+            return Response(
+                {'detail': str(exc)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        response['Content-Disposition'] = (
+            f'attachment; filename="recipe-{recipe.id}.pdf"'
+        )
+        return response

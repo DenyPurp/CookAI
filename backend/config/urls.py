@@ -5,17 +5,18 @@ from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
 )
-from rest_framework.permissions import AllowAny 
-from CookAI.views import ProductViewSet, RegisterView
+from rest_framework.permissions import AllowAny
+from CookAI.views import (
+    ProductViewSet, RegisterView, InventoryViewSet, RecipeViewSet,
+    RecipeExportTxtView, RecipeExportPdfView,
+)
 
-# Импорты наших представлений
-from .views import health_check  # или откуда он у тебя импортируется
-from CookAI.views import ProductViewSet, RegisterView, InventoryViewSet
+from .views import health_check
 
-# Создаем роутер и регистрируем ViewSet
 router = DefaultRouter()
 router.register(r'products', ProductViewSet, basename='product')
 router.register(r'inventory', InventoryViewSet, basename='inventory')
+router.register(r'recipes', RecipeViewSet, basename='recipe')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -23,7 +24,11 @@ urlpatterns = [
 
     path('api/token/', TokenObtainPairView.as_view(permission_classes=[AllowAny]), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    path('api/register/', RegisterView.as_view({'post': 'create'}), name='register'), #Регистрация
-    # Подключаем все URL-адреса, сгенерированные роутером
+    path('api/register/', RegisterView.as_view({'post': 'create'}), name='register'),
+
+    # Экспорт — до include(router.urls), путь ровно как в ТЗ, без слэша.
+    path('api/recipes/<int:pk>/export.txt', RecipeExportTxtView.as_view(), name='recipe-export-txt'),
+    path('api/recipes/<int:pk>/export.pdf', RecipeExportPdfView.as_view(), name='recipe-export-pdf'),
+
     path('api/', include(router.urls)),
 ]
